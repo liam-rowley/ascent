@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "@ascent/supabase";
-import {
-  gradeAttempt,
-  type Quiz,
-  type Question,
-  type QuizOption,
-} from "@ascent/core";
 import { Button, Card, CardBody, Spinner, cn } from "@ascent/ui";
-import { rowToQuiz, useQuiz, useSubmitAttempt } from "../lib/queries";
+import {
+  useExamQuiz,
+  useSubmitAttempt,
+  type SanitizedQuiz,
+  type SanitizedQuestion,
+  type SanitizedOption,
+} from "../lib/queries";
 
 export function TakeExamPage() {
   const { id } = useParams();
-  const quizQuery = useQuiz(id);
+  const examQuery = useExamQuiz(id);
 
-  if (quizQuery.isLoading) {
+  if (examQuery.isLoading) {
     return (
       <div className="grid place-items-center py-16">
         <Spinner className="size-7" />
@@ -22,12 +21,16 @@ export function TakeExamPage() {
     );
   }
 
-  const quiz = quizQuery.data ? rowToQuiz(quizQuery.data) : null;
-  if (!quiz || !id) {
-    return <p className="text-slate-500">Quiz not found or its content is invalid.</p>;
+  if (examQuery.error || !examQuery.data || !id) {
+    return (
+      <p className="text-slate-500">
+        This quiz couldn't be loaded{" "}
+        {examQuery.error ? `(${(examQuery.error as Error).message})` : ""}.
+      </p>
+    );
   }
 
-  return <ExamRunner quiz={quiz} quizId={id} />;
+  return <ExamRunner quiz={examQuery.data} quizId={id} />;
 }
 
 function shuffle<T>(items: readonly T[]): T[] {
@@ -39,7 +42,7 @@ function shuffle<T>(items: readonly T[]): T[] {
   return copy;
 }
 
-function prepareQuestions(quiz: Quiz): Question[] {
+function prepareQuestions(quiz: SanitizedQuiz): SanitizedQuestion[] {
   const questions = quiz.settings.shuffleQuestions
     ? shuffle(quiz.questions)
     : quiz.questions;
@@ -53,10 +56,9 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function ExamRunner({ quiz, quizId }: { quiz: Quiz; quizId: string }) {
-  const { user } = useAuth();
+function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
   const navigate = useNavigate();
-  const submit = useSubmitAttempt(user!.id);
+  const submit = useSubmitAttempt();
 
   const questions = useMemo(() => prepareQuestions(quiz), [quiz]);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
@@ -73,17 +75,16 @@ function ExamRunner({ quiz, quizId }: { quiz: Quiz; quizId: string }) {
   async function handleSubmit() {
     if (submittedRef.current) return;
     submittedRef.current = true;
-    const result = gradeAttempt(quiz, answers);
     const durationSeconds = Math.round((Date.now() - startRef.current) / 1000);
     try {
-      const row = await submit.mutateAsync({
+      const result = await submit.mutateAsync({
         quizId,
         answers,
-        scorePercent: result.scorePercent,
-        passed: result.passed,
         durationSeconds,
       });
-      navigate(`/quizzes/${quizId}/results/${row.id}`, { replace: true });
+      navigate(`/quizzes/${quizId}/results/${result.attemptId}`, {
+        replace: true,
+      });
     } catch {
       submittedRef.current = false;
     }
@@ -242,8 +243,8 @@ function OptionRow({
   selected,
   onSelect,
 }: {
-  option: QuizOption;
-  type: Question["type"];
+  option: SanitizedOption;
+  type: SanitizedQuestion["type"];
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -274,7 +275,7 @@ function QuestionMap({
   current,
   onJump,
 }: {
-  questions: Question[];
+  questions: SanitizedQuestion[];
   answers: Record<string, string[]>;
   flagged: Set<string>;
   current: number;

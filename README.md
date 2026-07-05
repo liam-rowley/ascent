@@ -140,6 +140,8 @@ deployable to Cloudflare Pages, Vercel, or Netlify. Recommended setup:
 scoped to `.ascent.app` (see `packages/supabase`), so signing in on one subdomain
 carries to the others. Locally, use `*.ascent.localhost` hostnames to exercise this.
 
-> Note: taking a **public** quiz grades client-side in v1, so correct answers are
-> present in the payload. Server-side grading via a Supabase Edge Function is the
-> planned follow-up for anti-cheat on shared exams.
+**Server-side grading (anti-cheat)**: quiz rows are owner-only under RLS. Non-owners
+reach public quizzes only through `SECURITY DEFINER` RPCs that never expose the
+answer key before submission — `list_public_quizzes()` (metadata), `get_exam_quiz()`
+(content with `correct`/`explanation` stripped), and `submit_attempt()` (grades
+server-side and stores a review snapshot). Grading never happens on the client.

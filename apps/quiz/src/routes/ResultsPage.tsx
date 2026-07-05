@@ -1,15 +1,19 @@
 import { useParams } from "react-router-dom";
-import { gradeAttempt, type Question } from "@ascent/core";
 import { Card, CardBody, Spinner, cn } from "@ascent/ui";
 import { ButtonLink } from "../components/ButtonLink";
-import { rowToQuiz, useAttempt, useQuiz } from "../lib/queries";
+import {
+  useAttempt,
+  useExamQuiz,
+  type ReviewItem,
+  type SanitizedQuestion,
+} from "../lib/queries";
 
 export function ResultsPage() {
   const { id, attemptId } = useParams();
   const attempt = useAttempt(attemptId);
-  const quizQuery = useQuiz(id);
+  const exam = useExamQuiz(id);
 
-  if (attempt.isLoading || quizQuery.isLoading) {
+  if (attempt.isLoading || exam.isLoading) {
     return (
       <div className="grid place-items-center py-16">
         <Spinner className="size-7" />
@@ -17,19 +21,21 @@ export function ResultsPage() {
     );
   }
 
-  const quiz = quizQuery.data ? rowToQuiz(quizQuery.data) : null;
-  if (!quiz || !attempt.data) {
+  if (!attempt.data || !exam.data) {
     return <p className="text-slate-500">This result could not be loaded.</p>;
   }
 
-  const answers = (attempt.data.answers ?? {}) as unknown as Record<
-    string,
-    string[]
-  >;
-  const result = gradeAttempt(quiz, answers);
-  const byQuestion = new Map(
-    result.questionResults.map((r) => [r.questionId, r]),
+  const quiz = exam.data;
+  const review = (attempt.data.review ?? []) as unknown as ReviewItem[];
+  const byQuestion = new Map(review.map((r) => [r.questionId, r]));
+
+  const totalPoints = quiz.questions.reduce((sum, q) => sum + (q.points ?? 1), 0);
+  const earnedPoints = quiz.questions.reduce(
+    (sum, q) => sum + (byQuestion.get(q.id)?.correct ? (q.points ?? 1) : 0),
+    0,
   );
+  const scorePercent = attempt.data.score_percent ?? 0;
+  const passed = attempt.data.passed ?? false;
 
   return (
     <div className="space-y-6">
@@ -52,21 +58,21 @@ export function ResultsPage() {
         <CardBody className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="text-4xl font-bold tabular-nums">
-              {Math.round(result.scorePercent)}%
+              {Math.round(scorePercent)}%
             </div>
             <div>
               <span
                 className={cn(
                   "inline-flex rounded-full px-3 py-1 text-sm font-semibold",
-                  result.passed
+                  passed
                     ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
                     : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
                 )}
               >
-                {result.passed ? "Passed" : "Not passed"}
+                {passed ? "Passed" : "Not passed"}
               </span>
               <p className="mt-1 text-sm text-slate-500">
-                {result.earnedPoints}/{result.totalPoints} points · pass mark{" "}
+                {earnedPoints}/{totalPoints} points · pass mark{" "}
                 {quiz.settings.passThreshold}%
               </p>
             </div>
@@ -87,8 +93,7 @@ export function ResultsPage() {
             key={q.id}
             index={i}
             question={q}
-            selectedOptionIds={byQuestion.get(q.id)?.selectedOptionIds ?? []}
-            correct={byQuestion.get(q.id)?.correct ?? false}
+            review={byQuestion.get(q.id)}
           />
         ))}
       </div>
@@ -99,14 +104,16 @@ export function ResultsPage() {
 function ReviewCard({
   index,
   question,
-  selectedOptionIds,
-  correct,
+  review,
 }: {
   index: number;
-  question: Question;
-  selectedOptionIds: string[];
-  correct: boolean;
+  question: SanitizedQuestion;
+  review: ReviewItem | undefined;
 }) {
+  const correct = review?.correct ?? false;
+  const correctIds = new Set(review?.correctOptionIds ?? []);
+  const chosenIds = new Set(review?.selectedOptionIds ?? []);
+
   return (
     <Card>
       <CardBody className="space-y-3">
@@ -129,13 +136,14 @@ function ReviewCard({
 
         <ul className="space-y-1.5">
           {question.options.map((opt) => {
-            const chosen = selectedOptionIds.includes(opt.id);
+            const isCorrect = correctIds.has(opt.id);
+            const chosen = chosenIds.has(opt.id);
             return (
               <li
                 key={opt.id}
                 className={cn(
                   "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm",
-                  opt.correct
+                  isCorrect
                     ? "bg-green-50 text-green-800 dark:bg-green-950/50 dark:text-green-300"
                     : chosen
                       ? "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300"
@@ -143,7 +151,7 @@ function ReviewCard({
                 )}
               >
                 <span className="w-14 shrink-0 text-xs font-medium uppercase text-slate-400">
-                  {opt.correct ? "Correct" : chosen ? "Yours" : ""}
+                  {isCorrect ? "Correct" : chosen ? "Yours" : ""}
                 </span>
                 {opt.text}
               </li>
@@ -151,10 +159,10 @@ function ReviewCard({
           })}
         </ul>
 
-        {question.explanation && (
+        {review?.explanation && (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <span className="font-medium">Explanation: </span>
-            {question.explanation}
+            {review.explanation}
           </p>
         )}
       </CardBody>

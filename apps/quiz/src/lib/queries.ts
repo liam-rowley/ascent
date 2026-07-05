@@ -9,7 +9,57 @@ import { parseQuizJson, type Quiz } from "@ascent/core";
 export type QuizRow = Tables<"quizzes">;
 export type AttemptRow = Tables<"attempts">;
 
-/** Parse a stored quiz row's content into the canonical Quiz, or null if invalid. */
+/** Public quiz listing (no answer content) from list_public_quizzes(). */
+export interface PublicQuizSummary {
+  id: string;
+  title: string;
+  owner_id: string;
+  question_count: number;
+  updated_at: string;
+}
+
+/** Quiz shape returned by get_exam_quiz() — the answer key is stripped. */
+export interface SanitizedOption {
+  id: string;
+  text: string;
+}
+export interface SanitizedQuestion {
+  id: string;
+  type: "single" | "multi" | "trueFalse";
+  prompt: string;
+  points?: number;
+  options: SanitizedOption[];
+}
+export interface SanitizedQuiz {
+  title: string;
+  description?: string;
+  settings: {
+    timeLimitSeconds?: number;
+    passThreshold: number;
+    shuffleQuestions?: boolean;
+    shuffleOptions?: boolean;
+  };
+  questions: SanitizedQuestion[];
+}
+
+/** Per-question review snapshot stored on an attempt by submit_attempt(). */
+export interface ReviewItem {
+  questionId: string;
+  correct: boolean;
+  selectedOptionIds: string[];
+  correctOptionIds: string[];
+  explanation?: string | null;
+}
+
+export interface GradeResult {
+  attemptId: string;
+  scorePercent: number;
+  passed: boolean;
+  earnedPoints: number;
+  totalPoints: number;
+}
+
+/** Parse an owned quiz row's content into the canonical Quiz, or null. */
 export function rowToQuiz(row: QuizRow): Quiz | null {
   const result = parseQuizJson(row.content);
   return result.success ? result.data : null;
@@ -19,6 +69,7 @@ const keys = {
   myQuizzes: (userId: string) => ["quizzes", "mine", userId] as const,
   publicQuizzes: () => ["quizzes", "public"] as const,
   quiz: (id: string) => ["quizzes", id] as const,
+  examQuiz: (id: string) => ["exam", id] as const,
   attempt: (id: string) => ["attempts", id] as const,
   quizAttempts: (quizId: string) => ["attempts", "quiz", quizId] as const,
 };
@@ -41,23 +92,18 @@ export function useMyQuizzes(userId: string | undefined) {
   });
 }
 
-export function usePublicQuizzes(excludeOwnerId: string | undefined) {
+export function usePublicQuizzes() {
   return useQuery({
     queryKey: keys.publicQuizzes(),
     queryFn: async () => {
-      let query = getSupabase()
-        .from("quizzes")
-        .select("*")
-        .eq("is_public", true)
-        .order("updated_at", { ascending: false });
-      if (excludeOwnerId) query = query.neq("owner_id", excludeOwnerId);
-      const { data, error } = await query;
+      const { data, error } = await getSupabase().rpc("list_public_quizzes");
       if (error) throw new Error(error.message);
-      return data;
+      return (data ?? []) as PublicQuizSummary[];
     },
   });
 }
 
+/** Owner-only: full quiz row (for the editor / export). */
 export function useQuiz(id: string | undefined) {
   return useQuery({
     queryKey: keys.quiz(id ?? "none"),
@@ -70,6 +116,21 @@ export function useQuiz(id: string | undefined) {
         .single();
       if (error) throw new Error(error.message);
       return data;
+    },
+  });
+}
+
+/** Sanitized quiz for taking an exam (owner or public), without the answer key. */
+export function useExamQuiz(id: string | undefined) {
+  return useQuery({
+    queryKey: keys.examQuiz(id ?? "none"),
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await getSupabase().rpc("get_exam_quiz", {
+        p_quiz_id: id!,
+      });
+      if (error) throw new Error(error.message);
+      return data as unknown as SanitizedQuiz;
     },
   });
 }
@@ -128,6 +189,7 @@ export function useUpdateQuiz(ownerId: string) {
     onSuccess: (row) => {
       void qc.invalidateQueries({ queryKey: keys.myQuizzes(ownerId) });
       void qc.invalidateQueries({ queryKey: keys.quiz(row.id) });
+      void qc.invalidateQueries({ queryKey: keys.examQuiz(row.id) });
     },
   });
 }
@@ -191,33 +253,24 @@ export function useAttempt(id: string | undefined) {
 export interface SubmitAttemptInput {
   quizId: string;
   answers: Record<string, string[]>;
-  scorePercent: number;
-  passed: boolean;
   durationSeconds: number;
 }
 
-export function useSubmitAttempt(userId: string) {
+/** Grade + persist an attempt server-side (answers never graded on the client). */
+export function useSubmitAttempt() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: SubmitAttemptInput) => {
-      const { data, error } = await getSupabase()
-        .from("attempts")
-        .insert({
-          user_id: userId,
-          quiz_id: input.quizId,
-          submitted_at: new Date().toISOString(),
-          score_percent: input.scorePercent,
-          passed: input.passed,
-          duration_seconds: input.durationSeconds,
-          answers: input.answers,
-        })
-        .select("*")
-        .single();
+    mutationFn: async (input: SubmitAttemptInput): Promise<GradeResult> => {
+      const { data, error } = await getSupabase().rpc("submit_attempt", {
+        p_quiz_id: input.quizId,
+        p_answers: input.answers,
+        p_duration: input.durationSeconds,
+      });
       if (error) throw new Error(error.message);
-      return data;
+      return data as unknown as GradeResult;
     },
-    onSuccess: (row) => {
-      void qc.invalidateQueries({ queryKey: keys.quizAttempts(row.quiz_id) });
+    onSuccess: (_res, input) => {
+      void qc.invalidateQueries({ queryKey: keys.quizAttempts(input.quizId) });
     },
   });
 }

@@ -3,6 +3,7 @@ import { parseQuizJson } from "@ascent/core";
 import { Button, Spinner } from "@ascent/ui";
 import { ButtonLink } from "../components/ButtonLink";
 import { QuizCard } from "../components/QuizCard";
+import { PublicQuizCard } from "../components/PublicQuizCard";
 import { SAMPLE_QUIZZES } from "../samples/sampleQuizzes";
 import {
   useCreateQuiz,
@@ -17,7 +18,7 @@ export function DashboardPage() {
   const userId = user!.id;
 
   const myQuizzes = useMyQuizzes(userId);
-  const publicQuizzes = usePublicQuizzes(userId);
+  const publicQuizzes = usePublicQuizzes();
   const createQuiz = useCreateQuiz(userId);
   const deleteQuiz = useDeleteQuiz(userId);
 
@@ -62,7 +63,11 @@ export function DashboardPage() {
       {publicQuizzes.data && publicQuizzes.data.length > 0 && (
         <section className="space-y-4">
           <h2 className="text-lg font-semibold">Public quizzes</h2>
-          <Grid rows={publicQuizzes.data} owned={false} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {publicQuizzes.data.map((quiz) => (
+              <PublicQuizCard key={quiz.id} quiz={quiz} />
+            ))}
+          </div>
         </section>
       )}
     </div>

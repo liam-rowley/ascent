@@ -42,6 +42,7 @@ export type Database = {
           id: string
           passed: boolean | null
           quiz_id: string
+          review: Json | null
           score_percent: number | null
           started_at: string
           submitted_at: string | null
@@ -54,6 +55,7 @@ export type Database = {
           id?: string
           passed?: boolean | null
           quiz_id: string
+          review?: Json | null
           score_percent?: number | null
           started_at?: string
           submitted_at?: string | null
@@ -66,6 +68,7 @@ export type Database = {
           id?: string
           passed?: boolean | null
           quiz_id?: string
+          review?: Json | null
           score_percent?: number | null
           started_at?: string
           submitted_at?: string | null
@@ -152,7 +155,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_exam_quiz: { Args: { p_quiz_id: string }; Returns: Json }
+      list_public_quizzes: {
+        Args: never
+        Returns: {
+          id: string
+          owner_id: string
+          question_count: number
+          title: string
+          updated_at: string
+        }[]
+      }
+      submit_attempt: {
+        Args: { p_answers: Json; p_duration: number; p_quiz_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
