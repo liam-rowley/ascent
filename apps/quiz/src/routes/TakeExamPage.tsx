@@ -1,3 +1,320 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "@ascent/supabase";
+import {
+  gradeAttempt,
+  type Quiz,
+  type Question,
+  type QuizOption,
+} from "@ascent/core";
+import { Button, Card, CardBody, Spinner, cn } from "@ascent/ui";
+import { rowToQuiz, useQuiz, useSubmitAttempt } from "../lib/queries";
+
 export function TakeExamPage() {
-  return <p className="text-slate-500">Exam runner — coming in the next step.</p>;
+  const { id } = useParams();
+  const quizQuery = useQuiz(id);
+
+  if (quizQuery.isLoading) {
+    return (
+      <div className="grid place-items-center py-16">
+        <Spinner className="size-7" />
+      </div>
+    );
+  }
+
+  const quiz = quizQuery.data ? rowToQuiz(quizQuery.data) : null;
+  if (!quiz || !id) {
+    return <p className="text-slate-500">Quiz not found or its content is invalid.</p>;
+  }
+
+  return <ExamRunner quiz={quiz} quizId={id} />;
+}
+
+function shuffle<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+  }
+  return copy;
+}
+
+function prepareQuestions(quiz: Quiz): Question[] {
+  const questions = quiz.settings.shuffleQuestions
+    ? shuffle(quiz.questions)
+    : quiz.questions;
+  if (!quiz.settings.shuffleOptions) return [...questions];
+  return questions.map((q) => ({ ...q, options: shuffle(q.options) }));
+}
+
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function ExamRunner({ quiz, quizId }: { quiz: Quiz; quizId: string }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const submit = useSubmitAttempt(user!.id);
+
+  const questions = useMemo(() => prepareQuestions(quiz), [quiz]);
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const [flagged, setFlagged] = useState<Set<string>>(new Set());
+  const [current, setCurrent] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const [timeLeft, setTimeLeft] = useState<number | null>(
+    quiz.settings.timeLimitSeconds ?? null,
+  );
+
+  const startRef = useRef(Date.now());
+  const submittedRef = useRef(false);
+
+  async function handleSubmit() {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    const result = gradeAttempt(quiz, answers);
+    const durationSeconds = Math.round((Date.now() - startRef.current) / 1000);
+    try {
+      const row = await submit.mutateAsync({
+        quizId,
+        answers,
+        scorePercent: result.scorePercent,
+        passed: result.passed,
+        durationSeconds,
+      });
+      navigate(`/quizzes/${quizId}/results/${row.id}`, { replace: true });
+    } catch {
+      submittedRef.current = false;
+    }
+  }
+
+  useEffect(() => {
+    if (timeLeft === null) return;
+    if (timeLeft <= 0) {
+      void handleSubmit();
+      return;
+    }
+    const timer = setTimeout(() => setTimeLeft((s) => (s ?? 1) - 1), 1000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft]);
+
+  const question = questions[current]!;
+  const answeredCount = questions.filter(
+    (q) => (answers[q.id]?.length ?? 0) > 0,
+  ).length;
+
+  function setAnswer(optionId: string) {
+    setAnswers((prev) => {
+      if (question.type === "multi") {
+        const cur = prev[question.id] ?? [];
+        const next = cur.includes(optionId)
+          ? cur.filter((o) => o !== optionId)
+          : [...cur, optionId];
+        return { ...prev, [question.id]: next };
+      }
+      return { ...prev, [question.id]: [optionId] };
+    });
+  }
+
+  function toggleFlag() {
+    setFlagged((prev) => {
+      const next = new Set(prev);
+      if (next.has(question.id)) next.delete(question.id);
+      else next.add(question.id);
+      return next;
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold">{quiz.title}</h1>
+          <p className="text-sm text-slate-500">
+            {answeredCount} of {questions.length} answered
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {timeLeft !== null && (
+            <span
+              className={cn(
+                "rounded-lg px-3 py-1.5 font-mono text-sm font-semibold",
+                timeLeft <= 30
+                  ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                  : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+              )}
+            >
+              {formatTime(timeLeft)}
+            </span>
+          )}
+          {confirming ? (
+            <span className="flex items-center gap-2">
+              <Button onClick={handleSubmit} disabled={submit.isPending}>
+                {submit.isPending ? "Submitting…" : "Confirm submit"}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirming(false)}>
+                Keep going
+              </Button>
+            </span>
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirming(true)}>
+              Submit exam
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_220px]">
+        <Card>
+          <CardBody className="space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Question {current + 1} of {questions.length} ·{" "}
+                  {question.type === "multi"
+                    ? "select all that apply"
+                    : "select one"}
+                </p>
+                <h2 className="mt-1 text-lg font-medium">{question.prompt}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={toggleFlag}
+                className={cn(
+                  "shrink-0 rounded-md px-2 py-1 text-xs font-medium",
+                  flagged.has(question.id)
+                    ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-800",
+                )}
+              >
+                {flagged.has(question.id) ? "★ Flagged" : "☆ Flag"}
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {question.options.map((opt) => (
+                <OptionRow
+                  key={opt.id}
+                  option={opt}
+                  type={question.type}
+                  selected={(answers[question.id] ?? []).includes(opt.id)}
+                  onSelect={() => setAnswer(opt.id)}
+                />
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                variant="ghost"
+                disabled={current === 0}
+                onClick={() => setCurrent((c) => c - 1)}
+              >
+                ← Previous
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={current === questions.length - 1}
+                onClick={() => setCurrent((c) => c + 1)}
+              >
+                Next →
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+
+        <QuestionMap
+          questions={questions}
+          answers={answers}
+          flagged={flagged}
+          current={current}
+          onJump={setCurrent}
+        />
+      </div>
+    </div>
+  );
+}
+
+function OptionRow({
+  option,
+  type,
+  selected,
+  onSelect,
+}: {
+  option: QuizOption;
+  type: Question["type"];
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+        selected
+          ? "border-brand-500 bg-brand-50 dark:bg-brand-950"
+          : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800",
+      )}
+    >
+      <input
+        type={type === "multi" ? "checkbox" : "radio"}
+        className="size-4"
+        checked={selected}
+        onChange={onSelect}
+      />
+      <span>{option.text}</span>
+    </label>
+  );
+}
+
+function QuestionMap({
+  questions,
+  answers,
+  flagged,
+  current,
+  onJump,
+}: {
+  questions: Question[];
+  answers: Record<string, string[]>;
+  flagged: Set<string>;
+  current: number;
+  onJump: (index: number) => void;
+}) {
+  return (
+    <Card className="h-fit">
+      <CardBody className="space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          Questions
+        </p>
+        <div className="grid grid-cols-5 gap-2">
+          {questions.map((q, i) => {
+            const answered = (answers[q.id]?.length ?? 0) > 0;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => onJump(i)}
+                className={cn(
+                  "relative grid h-9 place-items-center rounded-md text-sm font-medium",
+                  i === current
+                    ? "ring-2 ring-brand-500"
+                    : "ring-1 ring-inset ring-slate-200 dark:ring-slate-700",
+                  answered
+                    ? "bg-brand-600 text-white"
+                    : "bg-white text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                )}
+              >
+                {i + 1}
+                {flagged.has(q.id) && (
+                  <span className="absolute -right-1 -top-1 text-amber-500">
+                    ★
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </CardBody>
+    </Card>
+  );
 }
