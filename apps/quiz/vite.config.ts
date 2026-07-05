@@ -11,4 +11,18 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
   ],
   server: { port: 5174, allowedHosts: [".ascent.localhost"] },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("@supabase")) return "vendor-supabase";
+            if (id.includes("react-dom")) return "vendor-react-dom";
+            if (id.includes("@tanstack")) return "vendor-tanstack";
+            if (id.includes("react-router")) return "vendor-router";
+          }
+        },
+      },
+    },
+  },
 });
