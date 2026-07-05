@@ -10,5 +10,5 @@ export default defineConfig({
     tailwindcss(),
     babel({ presets: [reactCompilerPreset()] }),
   ],
-  server: { port: 5175 },
+  server: { port: 5175, allowedHosts: [".ascent.localhost"] },
 });
