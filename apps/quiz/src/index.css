@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "@ascent/ui/theme.css";
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  font-family: var(--font-sans);
+}
