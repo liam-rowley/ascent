@@ -22,7 +22,9 @@ export function signInWithGoogle(redirectTo?: string) {
     options: {
       redirectTo:
         redirectTo ??
-        (typeof window !== "undefined" ? window.location.origin : undefined),
+        (typeof window !== "undefined"
+          ? `${window.location.origin}/auth/callback`
+          : undefined),
     },
   });
 }

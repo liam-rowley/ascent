@@ -59,18 +59,29 @@ pnpm dev:srs                  # http://localhost:5175
 
 Reset the database (re-applies migrations + seed): `pnpm db:reset`.
 
-### Google sign-in (optional, local)
-
-Google OAuth needs real credentials. Create an OAuth client at the
-[Google Cloud Console](https://console.cloud.google.com/apis/credentials) and
-export before `pnpm db:start`:
-
-```bash
-export SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...
-export SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
-```
+### Google sign-in
 
 Email/password works out of the box (email confirmation is disabled locally).
+Google OAuth needs a real OAuth client — the one manual step:
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials),
+   create an **OAuth 2.0 Client ID** (type: Web application) with:
+   - **Authorized JavaScript origins**: your app origins, e.g.
+     `http://localhost:5174` (local) and `https://quiz.ascent.app` (prod).
+   - **Authorized redirect URIs**: the **Supabase** auth callback, not the app —
+     `http://127.0.0.1:54321/auth/v1/callback` (local) and
+     `https://<project-ref>.supabase.co/auth/v1/callback` (prod).
+2. Put the client ID/secret in the gitignored **root `.env`** (the Supabase CLI
+   loads it automatically on `pnpm db:start`):
+   ```bash
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=<your-client-id>
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=<your-secret>
+   ```
+3. `pnpm db:stop && pnpm db:start` to reload the config.
+
+The provider is already enabled in `supabase/config.toml`; the app redirects to
+`/<origin>/auth/callback` after sign-in. For production, set the same two
+secrets in the Supabase dashboard (Authentication → Providers → Google).
 
 ## Quiz JSON format
 
