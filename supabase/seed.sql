@@ -1,0 +1,7 @@
+-- Seed data for local development.
+--
+-- Quizzes are user-owned (FK to auth.users), so meaningful seed rows require a
+-- real auth user. Rather than hand-crafting fragile auth.users inserts here,
+-- the quiz app ships sample quizzes as importable JSON that a signed-in user
+-- can load with one click (see apps/quiz "Load sample"). This keeps local
+-- auth flows realistic and the seed portable across GoTrue versions.
