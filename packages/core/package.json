@@ -1,0 +1,23 @@
+{
+  "name": "@ascent/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@ascent/config": "workspace:*",
+    "typescript": "~6.0.2",
+    "vitest": "^3.0.0"
+  }
+}
