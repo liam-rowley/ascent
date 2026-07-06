@@ -200,7 +200,8 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
           )}
           {confirming ? (
             <span className="flex items-center gap-2">
-              <Button onClick={handleSubmit} disabled={submit.isPending}>
+              {/* Move focus to the confirm action when it appears. */}
+              <Button autoFocus onClick={handleSubmit} disabled={submit.isPending}>
                 {submit.isPending ? "Submitting…" : "Confirm submit"}
               </Button>
               <Button variant="ghost" onClick={() => setConfirming(false)}>
