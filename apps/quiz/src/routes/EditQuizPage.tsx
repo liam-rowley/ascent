@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   FormProvider,
@@ -144,6 +144,12 @@ export function EditQuizPage() {
   const form = useForm<FormValues>({ defaultValues: EMPTY_FORM });
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // Move focus to the error summary when a save fails validation.
+  useEffect(() => {
+    if (formErrors.length > 0 || saveError) errorRef.current?.focus();
+  }, [formErrors, saveError]);
 
   useEffect(() => {
     if (isEdit && existing.data) {
@@ -246,7 +252,12 @@ export function EditQuizPage() {
         </div>
 
         {(formErrors.length > 0 || saveError) && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+          <div
+            ref={errorRef}
+            tabIndex={-1}
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 outline-none dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+          >
             {saveError && <p>{saveError}</p>}
             {formErrors.length > 0 && (
               <ul className="list-inside list-disc space-y-1">

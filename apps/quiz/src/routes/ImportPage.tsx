@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@ascent/supabase";
 import { parseQuizJson } from "@ascent/core";
@@ -16,6 +16,13 @@ export function ImportPage() {
   const [isPublic, setIsPublic] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const errorsRef = useRef<HTMLDivElement>(null);
+
+  // Move focus to the validation summary when it appears so keyboard and
+  // screen-reader users are taken straight to the problems.
+  useEffect(() => {
+    if (errors.length > 0) errorsRef.current?.focus();
+  }, [errors]);
 
   async function handleFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -80,7 +87,12 @@ export function ImportPage() {
         </div>
 
         {errors.length > 0 && (
-          <div className="space-y-2.5">
+          <div
+            ref={errorsRef}
+            tabIndex={-1}
+            role="alert"
+            className="space-y-2.5 outline-none"
+          >
             <p className="text-sm font-medium text-red-700 dark:text-red-300">
               The quiz couldn't be validated:
             </p>
