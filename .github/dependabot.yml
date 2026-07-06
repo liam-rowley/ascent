@@ -1,0 +1,49 @@
+version: 2
+updates:
+  # Application/library dependencies (pnpm workspace, resolved from the root).
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: deps
+    # Group related bumps into one PR each to cut noise on this fast-moving stack.
+    groups:
+      types:
+        patterns:
+          - "@types/*"
+      react:
+        patterns:
+          - react
+          - react-dom
+          - react-router
+          - react-router-dom
+          - "@types/react"
+          - "@types/react-dom"
+          - babel-plugin-react-compiler
+      build-tooling:
+        patterns:
+          - vite
+          - "@vitejs/*"
+          - "@rolldown/*"
+          - rolldown
+          - "@babel/*"
+          - tailwindcss
+          - "@tailwindcss/*"
+          - oxlint
+      supabase:
+        patterns:
+          - "@supabase/*"
+          - supabase
+      tanstack:
+        patterns:
+          - "@tanstack/*"
+
+  # Keep the GitHub Actions used by CI pinned and current.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
