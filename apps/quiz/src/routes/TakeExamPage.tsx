@@ -232,7 +232,10 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
                     ? "select all that apply"
                     : "select one"}
                 </p>
-                <h2 className="text-lg font-medium leading-relaxed">
+                <h2
+                  id={`prompt-${question.id}`}
+                  className="text-lg font-medium leading-relaxed"
+                >
                   {question.prompt}
                 </h2>
               </div>
@@ -250,12 +253,17 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div
+              className="space-y-3"
+              role={question.type === "multi" ? "group" : "radiogroup"}
+              aria-labelledby={`prompt-${question.id}`}
+            >
               {question.options.map((opt) => (
                 <OptionRow
                   key={opt.id}
                   option={opt}
                   type={question.type}
+                  name={question.id}
                   selected={(answers[question.id] ?? []).includes(opt.id)}
                   onSelect={() => setAnswer(opt.id)}
                 />
@@ -296,11 +304,13 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
 function OptionRow({
   option,
   type,
+  name,
   selected,
   onSelect,
 }: {
   option: SanitizedOption;
   type: SanitizedQuestion["type"];
+  name: string;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -315,6 +325,9 @@ function OptionRow({
     >
       <input
         type={type === "multi" ? "checkbox" : "radio"}
+        // Shared name groups the radios so arrow keys move between options
+        // and screen readers announce "N of M".
+        name={name}
         className="size-4"
         checked={selected}
         onChange={onSelect}
