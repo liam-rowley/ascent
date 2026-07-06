@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { Card, CardBody, Spinner, cn } from "@ascent/ui";
+import { Card, CardBody, PageHeader, Spinner, cn } from "@ascent/ui";
 import { ButtonLink } from "../components/ButtonLink";
 import {
   useAttempt,
@@ -15,7 +15,7 @@ export function ResultsPage() {
 
   if (attempt.isLoading || exam.isLoading) {
     return (
-      <div className="grid place-items-center py-16">
+      <div className="grid place-items-center py-20">
         <Spinner className="size-7" />
       </div>
     );
@@ -38,64 +38,68 @@ export function ResultsPage() {
   const passed = attempt.data.passed ?? false;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{quiz.title}</h1>
-          <p className="text-sm text-slate-500">Exam results</p>
-        </div>
-        <div className="flex gap-2">
-          <ButtonLink to={`/quizzes/${id}/take`} variant="secondary">
-            Retake
-          </ButtonLink>
-          <ButtonLink to="/" variant="secondary">
-            Dashboard
-          </ButtonLink>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        title={quiz.title}
+        description="Exam results"
+        actions={
+          <>
+            <ButtonLink to={`/quizzes/${id}/take`} variant="secondary">
+              Retake
+            </ButtonLink>
+            <ButtonLink to="/" variant="secondary">
+              Dashboard
+            </ButtonLink>
+          </>
+        }
+      />
 
-      <Card>
-        <CardBody className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="text-4xl font-bold tabular-nums">
-              {Math.round(scorePercent)}%
+      <div className="space-y-8">
+        <Card>
+          <CardBody className="flex flex-wrap items-center justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <div className="text-4xl font-bold tabular-nums">
+                {Math.round(scorePercent)}%
+              </div>
+              <div className="space-y-1">
+                <span
+                  className={cn(
+                    "inline-flex rounded-full px-3 py-1 text-sm font-semibold",
+                    passed
+                      ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
+                      : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+                  )}
+                >
+                  {passed ? "Passed" : "Not passed"}
+                </span>
+                <p className="text-sm text-slate-500">
+                  {earnedPoints}/{totalPoints} points · pass mark{" "}
+                  {quiz.settings.passThreshold}%
+                </p>
+              </div>
             </div>
-            <div>
-              <span
-                className={cn(
-                  "inline-flex rounded-full px-3 py-1 text-sm font-semibold",
-                  passed
-                    ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
-                    : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-                )}
-              >
-                {passed ? "Passed" : "Not passed"}
-              </span>
-              <p className="mt-1 text-sm text-slate-500">
-                {earnedPoints}/{totalPoints} points · pass mark{" "}
-                {quiz.settings.passThreshold}%
+            {attempt.data.duration_seconds != null && (
+              <p className="text-sm text-slate-500">
+                Time taken: {Math.floor(attempt.data.duration_seconds / 60)}m{" "}
+                {attempt.data.duration_seconds % 60}s
               </p>
-            </div>
-          </div>
-          {attempt.data.duration_seconds != null && (
-            <p className="text-sm text-slate-500">
-              Time taken: {Math.floor(attempt.data.duration_seconds / 60)}m{" "}
-              {attempt.data.duration_seconds % 60}s
-            </p>
-          )}
-        </CardBody>
-      </Card>
+            )}
+          </CardBody>
+        </Card>
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Review</h2>
-        {quiz.questions.map((q, i) => (
-          <ReviewCard
-            key={q.id}
-            index={i}
-            question={q}
-            review={byQuestion.get(q.id)}
-          />
-        ))}
+        <section className="space-y-5">
+          <h2 className="text-lg font-semibold tracking-tight">Review</h2>
+          <div className="space-y-6">
+            {quiz.questions.map((q, i) => (
+              <ReviewCard
+                key={q.id}
+                index={i}
+                question={q}
+                review={byQuestion.get(q.id)}
+              />
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -116,8 +120,8 @@ function ReviewCard({
 
   return (
     <Card>
-      <CardBody className="space-y-3">
-        <div className="flex items-start gap-2">
+      <CardBody className="space-y-4">
+        <div className="flex items-start gap-3">
           <span
             className={cn(
               "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold text-white",
@@ -126,15 +130,15 @@ function ReviewCard({
           >
             {correct ? "✓" : "✕"}
           </span>
-          <div>
+          <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
               Question {index + 1}
             </p>
-            <h3 className="font-medium">{question.prompt}</h3>
+            <h3 className="font-medium leading-relaxed">{question.prompt}</h3>
           </div>
         </div>
 
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {question.options.map((opt) => {
             const isCorrect = correctIds.has(opt.id);
             const chosen = chosenIds.has(opt.id);
@@ -142,7 +146,7 @@ function ReviewCard({
               <li
                 key={opt.id}
                 className={cn(
-                  "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm",
+                  "flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm",
                   isCorrect
                     ? "bg-green-50 text-green-800 dark:bg-green-950/50 dark:text-green-300"
                     : chosen
@@ -160,7 +164,7 @@ function ReviewCard({
         </ul>
 
         {review?.explanation && (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <span className="font-medium">Explanation: </span>
             {review.explanation}
           </p>

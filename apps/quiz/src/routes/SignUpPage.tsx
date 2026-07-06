@@ -52,7 +52,7 @@ export function SignUpPage() {
         <p className="text-sm text-slate-600 dark:text-slate-300">{notice}</p>
       ) : (
         <>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {error && <ErrorBanner message={error} />}
             <Field label="Name" htmlFor="name">
               <Input

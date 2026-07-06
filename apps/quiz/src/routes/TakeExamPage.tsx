@@ -15,7 +15,7 @@ export function TakeExamPage() {
 
   if (examQuery.isLoading) {
     return (
-      <div className="grid place-items-center py-16">
+      <div className="grid place-items-center py-20">
         <Spinner className="size-7" />
       </div>
     );
@@ -129,10 +129,10 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">{quiz.title}</h1>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight">{quiz.title}</h1>
           <p className="text-sm text-slate-500">
             {answeredCount} of {questions.length} answered
           </p>
@@ -141,7 +141,7 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
           {timeLeft !== null && (
             <span
               className={cn(
-                "rounded-lg px-3 py-1.5 font-mono text-sm font-semibold",
+                "rounded-lg px-3.5 py-2 font-mono text-sm font-semibold",
                 timeLeft <= 30
                   ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
                   : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
@@ -167,24 +167,26 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_220px]">
+      <div className="grid gap-8 lg:grid-cols-[1fr_240px]">
         <Card>
-          <CardBody className="space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+          <CardBody className="space-y-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                   Question {current + 1} of {questions.length} ·{" "}
                   {question.type === "multi"
                     ? "select all that apply"
                     : "select one"}
                 </p>
-                <h2 className="mt-1 text-lg font-medium">{question.prompt}</h2>
+                <h2 className="text-lg font-medium leading-relaxed">
+                  {question.prompt}
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={toggleFlag}
                 className={cn(
-                  "shrink-0 rounded-md px-2 py-1 text-xs font-medium",
+                  "shrink-0 rounded-md px-2.5 py-1 text-xs font-medium",
                   flagged.has(question.id)
                     ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
                     : "bg-slate-100 text-slate-500 dark:bg-slate-800",
@@ -194,7 +196,7 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
               </button>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               {question.options.map((opt) => (
                 <OptionRow
                   key={opt.id}
@@ -206,7 +208,7 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
               ))}
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex items-center justify-between border-t border-slate-100 pt-5 dark:border-slate-800">
               <Button
                 variant="ghost"
                 disabled={current === 0}
@@ -251,7 +253,7 @@ function OptionRow({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-colors",
         selected
           ? "border-brand-500 bg-brand-50 dark:bg-brand-950"
           : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800",
@@ -283,11 +285,11 @@ function QuestionMap({
 }) {
   return (
     <Card className="h-fit">
-      <CardBody className="space-y-3">
+      <CardBody className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
           Questions
         </p>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-5 gap-2.5">
           {questions.map((q, i) => {
             const answered = (answers[q.id]?.length ?? 0) > 0;
             return (

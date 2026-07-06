@@ -8,7 +8,7 @@ import {
 } from "react-hook-form";
 import { useAuth } from "@ascent/supabase";
 import { parseQuizJson, type Quiz } from "@ascent/core";
-import { Button, Card, CardBody, Input, Spinner } from "@ascent/ui";
+import { Button, Card, CardBody, Input, PageHeader, Spinner } from "@ascent/ui";
 import {
   rowToQuiz,
   useCreateQuiz,
@@ -189,26 +189,30 @@ export function EditQuizPage() {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">
-            {isEdit ? "Edit quiz" : "Create quiz"}
-          </h1>
-          <div className="flex gap-2">
-            <Button variant="ghost" type="button" onClick={() => navigate("/")}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save quiz"}
-            </Button>
-          </div>
-        </div>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <PageHeader
+          title={isEdit ? "Edit quiz" : "Create quiz"}
+          actions={
+            <>
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => navigate("/")}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save quiz"}
+              </Button>
+            </>
+          }
+        />
 
         <QuizSettingsFields />
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-lg font-semibold tracking-tight">
               Questions ({questions.fields.length})
             </h2>
           </div>
@@ -262,7 +266,7 @@ function QuizSettingsFields() {
   const { register } = useFormContext<FormValues>();
   return (
     <Card>
-      <CardBody className="grid gap-4 sm:grid-cols-2">
+      <CardBody className="grid gap-5 sm:grid-cols-2">
         <label className="sm:col-span-2">
           <span className="mb-1 block text-sm font-medium">Title</span>
           <Input placeholder="e.g. AWS Practice Exam" {...register("title")} />
@@ -349,7 +353,7 @@ function QuestionCard({
 
   return (
     <Card>
-      <CardBody className="space-y-3">
+      <CardBody className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <span className="mt-2 text-sm font-semibold text-slate-500">
             Q{index + 1}
@@ -393,7 +397,7 @@ function QuestionCard({
           </Button>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
             Options ({multi ? "check all correct" : "select the correct one"})
           </p>
