@@ -8,6 +8,7 @@ import {
   type SanitizedQuestion,
   type SanitizedOption,
 } from "../lib/queries";
+import { ErrorBanner } from "../components/form";
 
 export function TakeExamPage() {
   const { id } = useParams();
@@ -135,6 +136,13 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
     (q) => (answers[q.id]?.length ?? 0) > 0,
   ).length;
 
+  // Submissions can fail (network, auth, RLS). Surface it so the attempt isn't
+  // silently lost — the answers stay in state, so the user can just retry.
+  const submitErrorMessage =
+    submit.error instanceof Error && submit.error.message
+      ? submit.error.message
+      : "Something went wrong submitting your exam.";
+
   function setAnswer(optionId: string) {
     setAnswers((prev) => {
       if (question.type === "multi") {
@@ -206,6 +214,12 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
           )}
         </div>
       </div>
+
+      {submit.isError && (
+        <ErrorBanner
+          message={`${submitErrorMessage} Your answers are still here — press “Submit exam” to try again.`}
+        />
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_240px]">
         <Card>
