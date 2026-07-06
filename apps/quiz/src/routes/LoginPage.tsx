@@ -42,7 +42,7 @@ export function LoginPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         {error && <ErrorBanner message={error} />}
         <Field label="Email" htmlFor="email">
           <Input

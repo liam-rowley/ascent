@@ -1,5 +1,5 @@
 import { useAuth, signOut } from "@ascent/supabase";
-import { Button, Card, CardBody } from "@ascent/ui";
+import { Button, Card, CardBody, Container } from "@ascent/ui";
 
 interface SubApp {
   name: string;
@@ -34,29 +34,29 @@ function App() {
   return (
     <div className="min-h-svh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <AuthBar />
-      <div className="mx-auto flex max-w-4xl flex-col px-6 pb-16 pt-10 sm:pt-16">
+      <Container className="flex max-w-4xl flex-col pb-20 pt-12 sm:pt-16">
         <header className="text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-400">
             Ascent
           </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
+          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
             Level up, one app at a time.
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-slate-600 dark:text-slate-400">
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
             A home for focused learning tools. Pick an app to get started.
           </p>
         </header>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2">
+        <div className="mt-16 grid gap-6 sm:grid-cols-2">
           {APPS.map((app) => (
             <AppCard key={app.name} app={app} />
           ))}
         </div>
 
-        <footer className="mt-16 text-center text-sm text-slate-400">
+        <footer className="mt-20 text-center text-sm text-slate-400">
           ascent.app
         </footer>
-      </div>
+      </Container>
     </div>
   );
 }
@@ -65,7 +65,7 @@ function AuthBar() {
   const { user, loading } = useAuth();
 
   return (
-    <div className="mx-auto flex max-w-4xl items-center justify-end px-6 pt-4 text-sm">
+    <Container className="flex max-w-4xl items-center justify-end py-5 text-sm">
       {loading ? null : user ? (
         <div className="flex items-center gap-3">
           <span className="text-slate-500">
@@ -86,7 +86,7 @@ function AuthBar() {
           Sign in
         </a>
       )}
-    </div>
+    </Container>
   );
 }
 
@@ -105,12 +105,12 @@ function AppCard({ app }: { app: SubApp }) {
           </span>
           <StatusBadge status={app.status} />
         </div>
-        <h2 className="mt-4 text-lg font-semibold">{app.name}</h2>
-        <p className="mt-1 flex-1 text-sm text-slate-600 dark:text-slate-400">
+        <h2 className="mt-6 text-lg font-semibold tracking-tight">{app.name}</h2>
+        <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {app.tagline}
         </p>
         {live && (
-          <span className="mt-4 text-sm font-medium text-brand-600 dark:text-brand-400">
+          <span className="mt-6 text-sm font-medium text-brand-600 dark:text-brand-400">
             Open app →
           </span>
         )}
