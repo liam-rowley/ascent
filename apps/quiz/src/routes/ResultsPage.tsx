@@ -4,6 +4,7 @@ import { ButtonLink } from "../components/ButtonLink";
 import {
   useAttempt,
   useExamQuiz,
+  parseReviewItems,
   type ReviewItem,
   type SanitizedQuestion,
 } from "../lib/queries";
@@ -26,7 +27,7 @@ export function ResultsPage() {
   }
 
   const quiz = exam.data;
-  const review = (attempt.data.review ?? []) as unknown as ReviewItem[];
+  const review = parseReviewItems(attempt.data.review);
   const byQuestion = new Map(review.map((r) => [r.questionId, r]));
 
   const totalPoints = quiz.questions.reduce((sum, q) => sum + (q.points ?? 1), 0);
