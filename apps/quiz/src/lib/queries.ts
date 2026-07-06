@@ -59,6 +59,121 @@ export interface GradeResult {
   totalPoints: number;
 }
 
+// --- RPC response validation ------------------------------------------------
+// The Supabase RPCs are typed as `Json`, so validate their shape at the
+// boundary instead of blind-casting. A malformed or empty payload then becomes
+// a handled query error (or an empty list) rather than a downstream crash.
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
+}
+
+function parseSanitizedOption(data: unknown): SanitizedOption {
+  if (
+    !isRecord(data) ||
+    typeof data.id !== "string" ||
+    typeof data.text !== "string"
+  ) {
+    throw new Error("This exam could not be loaded (malformed option).");
+  }
+  return { id: data.id, text: data.text };
+}
+
+function parseSanitizedQuestion(data: unknown): SanitizedQuestion {
+  if (
+    !isRecord(data) ||
+    typeof data.id !== "string" ||
+    typeof data.prompt !== "string" ||
+    (data.type !== "single" &&
+      data.type !== "multi" &&
+      data.type !== "trueFalse") ||
+    !Array.isArray(data.options)
+  ) {
+    throw new Error("This exam could not be loaded (malformed question).");
+  }
+  return {
+    id: data.id,
+    type: data.type,
+    prompt: data.prompt,
+    points: typeof data.points === "number" ? data.points : undefined,
+    options: data.options.map(parseSanitizedOption),
+  };
+}
+
+/** Validate the get_exam_quiz() payload; throws if the shape is unexpected. */
+export function parseSanitizedQuiz(data: unknown): SanitizedQuiz {
+  if (
+    !isRecord(data) ||
+    typeof data.title !== "string" ||
+    !isRecord(data.settings) ||
+    typeof data.settings.passThreshold !== "number" ||
+    !Array.isArray(data.questions)
+  ) {
+    throw new Error("This exam could not be loaded.");
+  }
+  const s = data.settings;
+  return {
+    title: data.title,
+    description: typeof data.description === "string" ? data.description : undefined,
+    settings: {
+      passThreshold: s.passThreshold as number,
+      timeLimitSeconds:
+        typeof s.timeLimitSeconds === "number" ? s.timeLimitSeconds : undefined,
+      shuffleQuestions:
+        typeof s.shuffleQuestions === "boolean" ? s.shuffleQuestions : undefined,
+      shuffleOptions:
+        typeof s.shuffleOptions === "boolean" ? s.shuffleOptions : undefined,
+    },
+    questions: data.questions.map(parseSanitizedQuestion),
+  };
+}
+
+/** Validate the submit_attempt() result. */
+export function parseGradeResult(data: unknown): GradeResult {
+  if (
+    !isRecord(data) ||
+    typeof data.attemptId !== "string" ||
+    typeof data.scorePercent !== "number" ||
+    typeof data.passed !== "boolean" ||
+    typeof data.earnedPoints !== "number" ||
+    typeof data.totalPoints !== "number"
+  ) {
+    throw new Error("The exam was submitted but the result could not be read.");
+  }
+  return {
+    attemptId: data.attemptId,
+    scorePercent: data.scorePercent,
+    passed: data.passed,
+    earnedPoints: data.earnedPoints,
+    totalPoints: data.totalPoints,
+  };
+}
+
+/** Validate the review snapshot on an attempt; drops any malformed entries. */
+export function parseReviewItems(data: unknown): ReviewItem[] {
+  if (!Array.isArray(data)) return [];
+  const items: ReviewItem[] = [];
+  for (const raw of data) {
+    if (
+      isRecord(raw) &&
+      typeof raw.questionId === "string" &&
+      typeof raw.correct === "boolean" &&
+      Array.isArray(raw.selectedOptionIds) &&
+      Array.isArray(raw.correctOptionIds)
+    ) {
+      const isString = (x: unknown): x is string => typeof x === "string";
+      items.push({
+        questionId: raw.questionId,
+        correct: raw.correct,
+        selectedOptionIds: raw.selectedOptionIds.filter(isString),
+        correctOptionIds: raw.correctOptionIds.filter(isString),
+        explanation: typeof raw.explanation === "string" ? raw.explanation : null,
+      });
+    }
+  }
+  return items;
+}
+
 /** Parse an owned quiz row's content into the canonical Quiz, or null. */
 export function rowToQuiz(row: QuizRow): Quiz | null {
   const result = parseQuizJson(row.content);
@@ -130,7 +245,7 @@ export function useExamQuiz(id: string | undefined) {
         p_quiz_id: id!,
       });
       if (error) throw new Error(error.message);
-      return data as unknown as SanitizedQuiz;
+      return parseSanitizedQuiz(data);
     },
   });
 }
@@ -267,7 +382,7 @@ export function useSubmitAttempt() {
         p_duration: input.durationSeconds,
       });
       if (error) throw new Error(error.message);
-      return data as unknown as GradeResult;
+      return parseGradeResult(data);
     },
     onSuccess: (_res, input) => {
       void qc.invalidateQueries({ queryKey: keys.quizAttempts(input.quizId) });
