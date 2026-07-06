@@ -76,6 +76,7 @@ export function QuizCard({
                 (confirming ? (
                   <span className="inline-flex items-center gap-1">
                     <Button
+                      autoFocus
                       variant="danger"
                       size="sm"
                       onClick={() => onDelete(row.id)}

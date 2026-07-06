@@ -120,7 +120,10 @@ function AppCard({ app }: { app: SubApp }) {
 
   if (!live) return content;
   return (
-    <a href={app.href} className="block focus:outline-none">
+    <a
+      href={app.href}
+      className="block rounded-2xl focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+    >
       {content}
     </a>
   );
