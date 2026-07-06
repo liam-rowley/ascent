@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@ascent/config": "workspace:*",
-    "@babel/core": "^7.29.7",
+    "@babel/core": "^8.0.1",
     "@rolldown/plugin-babel": "^0.2.3",
     "@tailwindcss/vite": "^4.1.0",
     "@types/babel__core": "^7.20.5",
