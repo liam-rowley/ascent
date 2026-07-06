@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
 
 export function ErrorBanner({ message }: { message: string }) {
+  // role="alert" (implicit aria-live="assertive") so screen readers announce
+  // the error the moment it appears after a failed action.
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+    <div
+      role="alert"
+      className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+    >
       {message}
     </div>
   );
