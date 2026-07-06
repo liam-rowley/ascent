@@ -56,6 +56,20 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+// Spoken form for screen readers, e.g. "1 minute 5 seconds".
+function spokenTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  const parts: string[] = [];
+  if (m > 0) parts.push(`${m} minute${m === 1 ? "" : "s"}`);
+  if (s > 0 || m === 0) parts.push(`${s} second${s === 1 ? "" : "s"}`);
+  return parts.join(" ");
+}
+
+// Announce remaining time at these thresholds only — not every tick, which
+// would spam a screen reader.
+const TIME_ANNOUNCE_THRESHOLDS = [300, 120, 60, 30, 10];
+
 function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
   const navigate = useNavigate();
   const submit = useSubmitAttempt();
@@ -68,9 +82,11 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
   const [timeLeft, setTimeLeft] = useState<number | null>(
     quiz.settings.timeLimitSeconds ?? null,
   );
+  const [timeAnnouncement, setTimeAnnouncement] = useState("");
 
   const startRef = useRef(Date.now());
   const submittedRef = useRef(false);
+  const announcedRef = useRef<Set<number>>(new Set());
 
   async function handleSubmit() {
     if (submittedRef.current) return;
@@ -93,12 +109,25 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
   useEffect(() => {
     if (timeLeft === null) return;
     if (timeLeft <= 0) {
+      setTimeAnnouncement("Time is up. Submitting your exam.");
       void handleSubmit();
       return;
     }
     const timer = setTimeout(() => setTimeLeft((s) => (s ?? 1) - 1), 1000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft]);
+
+  // Announce remaining time at milestones (5m/2m/1m/30s/10s), once each.
+  useEffect(() => {
+    if (timeLeft === null) return;
+    if (
+      TIME_ANNOUNCE_THRESHOLDS.includes(timeLeft) &&
+      !announcedRef.current.has(timeLeft)
+    ) {
+      announcedRef.current.add(timeLeft);
+      setTimeAnnouncement(`${spokenTime(timeLeft)} remaining.`);
+    }
   }, [timeLeft]);
 
   const question = questions[current]!;
@@ -130,6 +159,10 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
 
   return (
     <div className="space-y-8">
+      {/* Visually-hidden live region: announces timer milestones + time-up. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {timeAnnouncement}
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight">{quiz.title}</h1>
@@ -140,13 +173,20 @@ function ExamRunner({ quiz, quizId }: { quiz: SanitizedQuiz; quizId: string }) {
         <div className="flex items-center gap-3">
           {timeLeft !== null && (
             <span
+              role="timer"
+              aria-label={`Time remaining: ${spokenTime(timeLeft)}`}
               className={cn(
-                "rounded-lg px-3.5 py-2 font-mono text-sm font-semibold",
+                "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-mono text-sm font-semibold",
                 timeLeft <= 30
                   ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
                   : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
               )}
             >
+              {timeLeft <= 30 && (
+                <span aria-hidden="true" title="Time almost up">
+                  ⚠
+                </span>
+              )}
               {formatTime(timeLeft)}
             </span>
           )}
