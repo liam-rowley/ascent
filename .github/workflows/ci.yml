@@ -15,7 +15,7 @@ jobs:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Corepack activates the pnpm version pinned in package.json#packageManager
       # (pnpm@9.10.0). Must run before setup-node so its pnpm cache can resolve.
