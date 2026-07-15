@@ -35,6 +35,14 @@ export function initSupabase(config: InitSupabaseConfig): AscentSupabaseClient {
   return client;
 }
 
+/**
+ * Whether initSupabase() has run. Lets UI degrade gracefully (e.g. render
+ * signed-out) when a build ships without Supabase credentials.
+ */
+export function isSupabaseInitialized(): boolean {
+  return client !== null;
+}
+
 export function getSupabase(): AscentSupabaseClient {
   if (!client) {
     throw new Error(

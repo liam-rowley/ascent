@@ -8,6 +8,12 @@ const NAV = [
   { to: "/quizzes/new", label: "Create", end: false },
 ];
 
+// Defaults to the production hub domain; overridable at build time for
+// path-based hosts (e.g. the repo root on GitHub Pages).
+const HUB_URL =
+  import.meta.env.VITE_HUB_URL ??
+  (import.meta.env.DEV ? "http://localhost:5173" : "https://ascent.app");
+
 export function RootLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -22,7 +28,7 @@ export function RootLayout() {
       <header className="border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
         <Container className="flex items-center gap-8 py-4">
           <a
-            href={import.meta.env.DEV ? "http://localhost:5173" : "https://ascent.app"}
+            href={HUB_URL}
             className="text-[15px] font-semibold tracking-tight"
           >
             <span className="text-brand-600 dark:text-brand-400">Ascent</span>{" "}

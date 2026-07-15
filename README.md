@@ -126,7 +126,11 @@ per question and points-weighted; see `gradeAttempt` in `packages/core`.
 ## Deployment (host-agnostic)
 
 Each app is a static SPA (`pnpm --filter @ascent/<app> build` → `dist/`),
-deployable to Cloudflare Pages, Vercel, or Netlify. Recommended setup:
+deployable to Cloudflare Pages, Vercel, or Netlify — see `docs/deploy-vercel.md`.
+**GitHub Pages** is also supported out of the box: `.github/workflows/deploy-pages.yml`
+publishes all three apps as one site (shell at `/`, quiz at `/quiz/`, srs at
+`/srs/`) on every push to `main` — see `docs/deploy-github-pages.md`.
+Recommended subdomain setup:
 
 1. Create a hosted Supabase project; apply `supabase/migrations` (`supabase db push`).
 2. Configure Auth: add each subdomain to the redirect allow-list; enable Google.

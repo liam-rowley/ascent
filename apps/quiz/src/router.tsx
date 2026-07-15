@@ -52,29 +52,35 @@ function suspend(node: ReactNode) {
   );
 }
 
-export const router = createBrowserRouter([
-  { path: "/login", element: suspend(<LoginPage />) },
-  { path: "/signup", element: suspend(<SignUpPage />) },
-  { path: "/auth/callback", element: suspend(<AuthCallbackPage />) },
-  {
-    element: <RequireAuth />,
-    children: [
-      {
-        element: <RootLayout />,
-        children: [
-          { index: true, element: suspend(<DashboardPage />) },
-          { path: "import", element: suspend(<ImportPage />) },
-          { path: "quizzes/new", element: suspend(<EditQuizPage />) },
-          { path: "quizzes/:id/edit", element: suspend(<EditQuizPage />) },
-          { path: "quizzes/:id/take", element: suspend(<TakeExamPage />) },
-          {
-            path: "quizzes/:id/results/:attemptId",
-            element: suspend(<ResultsPage />),
-          },
-          { path: "quizzes/:id/history", element: suspend(<HistoryPage />) },
-        ],
-      },
-    ],
-  },
-  { path: "*", element: <Navigate to="/" replace /> },
-]);
+// Vite guarantees BASE_URL ends with "/"; React Router wants no trailing slash.
+const basename = import.meta.env.BASE_URL.replace(/\/+$/, "") || "/";
+
+export const router = createBrowserRouter(
+  [
+    { path: "/login", element: suspend(<LoginPage />) },
+    { path: "/signup", element: suspend(<SignUpPage />) },
+    { path: "/auth/callback", element: suspend(<AuthCallbackPage />) },
+    {
+      element: <RequireAuth />,
+      children: [
+        {
+          element: <RootLayout />,
+          children: [
+            { index: true, element: suspend(<DashboardPage />) },
+            { path: "import", element: suspend(<ImportPage />) },
+            { path: "quizzes/new", element: suspend(<EditQuizPage />) },
+            { path: "quizzes/:id/edit", element: suspend(<EditQuizPage />) },
+            { path: "quizzes/:id/take", element: suspend(<TakeExamPage />) },
+            {
+              path: "quizzes/:id/results/:attemptId",
+              element: suspend(<ResultsPage />),
+            },
+            { path: "quizzes/:id/history", element: suspend(<HistoryPage />) },
+          ],
+        },
+      ],
+    },
+    { path: "*", element: <Navigate to="/" replace /> },
+  ],
+  { basename },
+);

@@ -11,24 +11,31 @@ interface SubApp {
 
 const DEV = import.meta.env.DEV;
 
+// Sub-app locations default to the production subdomains but can be overridden
+// at build time for path-based hosts (e.g. /quiz/ on GitHub Pages).
+const QUIZ_URL =
+  import.meta.env.VITE_QUIZ_URL ??
+  (DEV ? "http://localhost:5174" : "https://quiz.ascent.app");
+const SRS_URL =
+  import.meta.env.VITE_SRS_URL ??
+  (DEV ? "http://localhost:5175" : "https://srs.ascent.app");
+
 const APPS: SubApp[] = [
   {
     name: "Quiz Simulator",
     tagline: "Timed exam practice with instant scoring and answer review.",
-    href: DEV ? "http://localhost:5174" : "https://quiz.ascent.app",
+    href: QUIZ_URL,
     status: "live",
     emoji: "🧠",
   },
   {
     name: "Spaced Repetition",
     tagline: "Review what you learn on a schedule that beats forgetting.",
-    href: DEV ? "http://localhost:5175" : "https://srs.ascent.app",
+    href: SRS_URL,
     status: "soon",
     emoji: "🔁",
   },
 ];
-
-const QUIZ_URL = DEV ? "http://localhost:5174" : "https://quiz.ascent.app";
 
 function App() {
   return (
@@ -80,7 +87,7 @@ function AuthBar() {
         </div>
       ) : (
         <a
-          href={`${QUIZ_URL}/login`}
+          href={`${QUIZ_URL.replace(/\/+$/, "")}/login`}
           className="font-medium text-brand-600 hover:underline dark:text-brand-400"
         >
           Sign in

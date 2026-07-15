@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { getSupabase } from "./client";
+import { getSupabase, isSupabaseInitialized } from "./client";
 
 interface AuthState {
   session: Session | null;
@@ -27,6 +27,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // No client (build shipped without Supabase credentials): stay signed out.
+    if (!isSupabaseInitialized()) {
+      setLoading(false);
+      return;
+    }
+
     const supabase = getSupabase();
 
     supabase.auth.getSession().then(({ data }) => {
