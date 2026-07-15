@@ -6,7 +6,13 @@ export function GoogleButton({ label }: { label: string }) {
     <Button
       variant="secondary"
       className="w-full"
-      onClick={() => void signInWithGoogle()}
+      // BASE_URL always ends with "/", so the callback lands on the app's own
+      // /auth/callback route even when the app is served from a sub-path.
+      onClick={() =>
+        void signInWithGoogle(
+          `${window.location.origin}${import.meta.env.BASE_URL}auth/callback`,
+        )
+      }
     >
       <svg className="size-4" viewBox="0 0 24 24" aria-hidden="true">
         <path

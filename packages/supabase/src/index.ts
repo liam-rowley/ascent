@@ -1,6 +1,7 @@
 export {
   initSupabase,
   getSupabase,
+  isSupabaseInitialized,
   type AscentSupabaseClient,
   type InitSupabaseConfig,
 } from "./client";

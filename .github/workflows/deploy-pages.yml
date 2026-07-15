@@ -1,0 +1,125 @@
+name: Deploy to GitHub Pages
+
+# GitHub Pages serves ONE static site per repo, so the three subdomain apps
+# are built with path bases and merged into a single tree:
+#   shell -> /            quiz -> /quiz/            srs -> /srs/
+# See docs/deploy-github-pages.md for one-time setup (Pages source, Supabase
+# env, auth redirect URLs).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One Pages deployment at a time; let in-flight production deploys finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    env:
+      # Actions "variables" win over secrets so either place works. The anon
+      # key is publishable (it ships in the JS bundle on any host).
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Corepack activates the pnpm version pinned in package.json#packageManager.
+      - name: Enable Corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Warn if Supabase env is missing
+        if: env.VITE_SUPABASE_URL == '' || env.VITE_SUPABASE_ANON_KEY == ''
+        run: >
+          echo "::warning::VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not
+          configured (repo Settings -> Secrets and variables -> Actions). The
+          site will deploy, but sign-in and quiz data will be disabled."
+
+      # Project pages serve from /<repo>/; user/org *.github.io repos and
+      # custom domains serve from /. Override with a PAGES_BASE_PATH repo
+      # variable (e.g. "/" once a custom domain is attached).
+      - name: Compute base path
+        id: base
+        env:
+          OVERRIDE: ${{ vars.PAGES_BASE_PATH }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          if [ -n "$OVERRIDE" ]; then
+            base="$OVERRIDE"
+          elif [[ "$REPO_NAME" == *.github.io ]]; then
+            base="/"
+          else
+            base="/$REPO_NAME/"
+          fi
+          # Normalize to exactly one leading and one trailing slash.
+          base="/${base#/}"; base="${base%/}/"
+          echo "path=$base" >> "$GITHUB_OUTPUT"
+          echo "Base path: $base"
+
+      - name: Build shell (site root)
+        run: pnpm --filter @ascent/shell build
+        env:
+          BASE_PATH: ${{ steps.base.outputs.path }}
+          VITE_QUIZ_URL: ${{ steps.base.outputs.path }}quiz/
+          VITE_SRS_URL: ${{ steps.base.outputs.path }}srs/
+
+      - name: Build quiz (/quiz/)
+        run: pnpm --filter @ascent/quiz build
+        env:
+          BASE_PATH: ${{ steps.base.outputs.path }}quiz/
+          VITE_HUB_URL: ${{ steps.base.outputs.path }}
+
+      - name: Build srs (/srs/)
+        run: pnpm --filter @ascent/srs build
+        env:
+          BASE_PATH: ${{ steps.base.outputs.path }}srs/
+          VITE_HUB_URL: ${{ steps.base.outputs.path }}
+
+      - name: Assemble site
+        run: |
+          mkdir -p site/quiz site/srs
+          cp -r apps/shell/dist/. site/
+          cp -r apps/quiz/dist/. site/quiz/
+          cp -r apps/srs/dist/. site/srs/
+          # SPA fallback: Pages has no rewrites and serves the root 404.html
+          # for unknown paths. The quiz app is the only one with client-side
+          # routes, so its index.html doubles as the 404 page — asset URLs are
+          # absolute (under the base path), so it works from any URL depth.
+          cp apps/quiz/dist/index.html site/404.html
+          # Deployed via actions (no Jekyll), but keep Jekyll off if the
+          # artifact is ever served another way.
+          touch site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

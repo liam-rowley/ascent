@@ -1,6 +1,8 @@
-const HUB_URL = import.meta.env.DEV
-  ? "http://localhost:5173"
-  : "https://ascent.app";
+// Defaults to the production hub domain; overridable at build time for
+// path-based hosts (e.g. the repo root on GitHub Pages).
+const HUB_URL =
+  import.meta.env.VITE_HUB_URL ??
+  (import.meta.env.DEV ? "http://localhost:5173" : "https://ascent.app");
 
 function App() {
   return (
