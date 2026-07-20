@@ -14,7 +14,7 @@
     "@ascent/core": "workspace:*",
     "@ascent/supabase": "workspace:*",
     "@ascent/ui": "workspace:*",
-    "@tanstack/react-query": "^5.62.0",
+    "@tanstack/react-query": "^5.101.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-hook-form": "^7.54.0",
